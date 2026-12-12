@@ -1,0 +1,6 @@
+{
+  "name": "Made EZ AI",
+  "description": "Made EZ AI — Minimalist black & white AI chat assistant featuring unified Study Mode and Medical Info Mode powered by Gemini AI and Google Search grounding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

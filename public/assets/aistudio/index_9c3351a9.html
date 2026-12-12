@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Made EZ — AI Chat</title>
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            script: ['"Dancing Script"', 'cursive'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-hello {
+      font-family: 'Dancing Script', 'Brush Script MT', 'Segoe Script', Georgia, cursive;
+      font-style: italic;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.12); opacity: 0.25; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+    .ai-pulse-ring {
+      animation: pulseRing 1.4s ease-in-out infinite;
+    }
+    @keyframes voiceWave {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1.3); }
+    }
+    .voice-listening {
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25);
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+    .md-content h1, .md-content h2, .md-content h3 {
+      font-weight: 600;
+      margin-top: 0.8em;
+      margin-bottom: 0.35em;
+      line-height: 1.3;
+    }
+    .md-content h2 { font-size: 1.05rem; }
+    .md-content h3 { font-size: 0.95rem; }
+    .md-content p {
+      margin-bottom: 0.6em;
+      line-height: 1.65;
+    }
+    .md-content p:last-child {
+      margin-bottom: 0;
+    }
+    .md-content ul, .md-content ol {
+      margin: 0.45em 0 0.7em 1.25em;
+    }
+    .md-content ul { list-style-type: disc; }
+    .md-content ol { list-style-type: decimal; }
+    .md-content li {
+      margin-bottom: 0.28em;
+      line-height: 1.55;
+    }
+    .md-content strong {
+      font-weight: 600;
+    }
+    .md-content code.inline-code {
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.35rem;
+      font-size: 0.85em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .dark .md-content code.inline-code {
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+    }
+    html:not(.dark) .md-content code.inline-code {
+      background: rgba(99, 102, 241, 0.1);
+      color: #4338ca;
+    }
+    .typing-dot {
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-appear {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    .vertical-rail-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="bg-white text-black dark:bg-black dark:text-white h-screen overflow-hidden flex transition-colors duration-200">
+
+  <!-- Left-Edge Slim "Past Chat" Rail -->
+  <button id="past-chat-rail-btn" type="button" title="Past Chats & Tools" class="w-8 sm:w-9 shrink-0 h-full border-r border-slate-200/80 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.02] hover:bg-black/10 dark:bg-white/10 flex flex-col items-center justify-center gap-3 text-slate-400 dark:text-slate-500 hover:text-black dark:text-white dark:hover:text-zinc-700 dark:text-zinc-300 transition-colors z-20">
+    <i data-lucide="panel-left-open" class="w-3.5 h-3.5 shrink-0"></i>
+    <span class="vertical-rail-text text-[10px] font-semibold tracking-[0.2em] uppercase select-none">Past Chat</span>
+  </button>
+
+  <!-- Slide-out Past Chats & AI Tools Drawer -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 hidden"></div>
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-white dark:bg-zinc-950 border-r border-slate-200 dark:border-white/[0.08] flex flex-col transform -translate-x-full transition-transform duration-200 ease-out shadow-2xl">
+    <!-- Drawer Header with ME Monogram -->
+    <div class="p-4 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <svg viewBox="0 0 64 48" class="w-8 h-6 shrink-0 text-black dark:text-white" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ME Logo">
+          <path d="M6 42V8L20 26L34 8V42" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M34 9H56M34 25H51M34 41H56" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+        </svg>
+        <div class="min-w-0">
+          <div class="font-hello text-xl font-bold tracking-normal leading-none truncate">made EZ</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Past Chats &amp; Modes</p>
+        </div>
+      </div>
+      <button id="close-sidebar-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5" aria-label="Close drawer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- New Chat Button inside Drawer -->
+    <div class="p-3">
+      <button id="drawer-new-chat-btn" type="button" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-black hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-medium text-sm shadow-sm transition-all">
+        <i data-lucide="square-pen" class="w-4 h-4"></i>
+        <span class="font-hello text-lg font-bold tracking-wide">New Chat</span>
+      </button>
+    </div>
+
+    <!-- AI Modes -->
+    <div class="px-3 pb-2">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2 mb-1.5">Chat Mode</div>
+      <div id="modes-list" class="space-y-1"></div>
+    </div>
+
+    <!-- Past Chats List -->
+    <div class="flex-1 overflow-y-auto px-3 py-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+      <div class="flex items-center justify-between px-2 mb-1.5">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Past Chats</span>
+        <span id="chat-count" class="text-[11px] text-slate-400 dark:text-slate-500">0</span>
+      </div>
+      <div id="history-list" class="space-y-1"></div>
+    </div>
+
+    <!-- Account Sync Card -->
+    <div class="px-3 py-2.5 border-t border-slate-200/80 dark:border-white/[0.06]">
+      <button id="drawer-account-btn" type="button" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors text-left">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="drawer-avatar" class="w-7 h-7 rounded-full bg-black text-white dark:bg-white dark:text-black text-xs font-bold flex items-center justify-center shrink-0">G</div>
+          <div class="min-w-0">
+            <div id="drawer-account-name" class="text-xs font-semibold truncate">Sign in with Google</div>
+            <div id="drawer-account-email" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Sync &amp; backup chats</div>
+          </div>
+        </div>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Footer -->
+    <div class="p-3 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-2">
+      <button id="export-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-white/[0.05] hover:bg-slate-200 dark:hover:bg-white/[0.1] transition-colors">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Export</span>
+      </button>
+      <button id="clear-chat-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-white/[0.05] hover:bg-slate-200 dark:hover:bg-white/[0.1] transition-colors">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span>Clear</span>
+      </button>
+      <button id="theme-toggle-btn" type="button" class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.05] hover:bg-slate-200 dark:hover:bg-white/[0.1] transition-colors" aria-label="Toggle theme" title="Toggle light/dark mode">
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col min-w-0 h-full relative">
+    <!-- Subtle Modern Ambient Glow -->
+    <!-- Transparent "ME" Background Watermark -->
+    <div id="bg-me-watermark" class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 transition-opacity duration-500 opacity-100">
+      <svg viewBox="0 0 120 96" class="w-72 sm:w-96 h-auto text-black/[0.06] dark:text-white/[0.07] select-none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 84V14L40 50L68 14V84" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M68 16H108M68 49H98M68 82H108" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Top Bar: Ultra-clean -->
+    <header class="h-14 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-10">
+      <!-- Top-Left: New Chat & Settings/Engine Icon -->
+      <div class="flex items-center gap-1">
+        <button id="new-chat-btn" type="button" title="New Chat" class="p-2.5 rounded-xl text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+          <i data-lucide="square-pen" class="w-7 h-7"></i>
+        </button>
+        <button id="open-settings-btn" type="button" title="Settings & AI Engine" class="p-2.5 rounded-xl text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+          <i data-lucide="asterisk" class="w-7 h-7"></i>
+        </button>
+        <span id="active-mode-badge" class="hidden items-center gap-1.5 ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/10 dark:bg-white/10 text-black dark:text-white">
+          <span id="engine-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="active-mode-name">Human Chat</span>
+        </span>
+      </div>
+
+      <!-- Top-Right: ME Monogram + "made ez" -->
+      <div class="flex items-center gap-2 shrink-0 select-none">
+        <div class="text-right leading-none">
+          <svg viewBox="0 0 64 48" class="w-7 h-5 ml-auto text-black dark:text-white" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ME Logo">
+            <path d="M6 42V8L20 26L34 8V42" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M34 9H56M34 25H51M34 41H56" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+          <div class="text-[10px] font-semibold tracking-wider lowercase text-slate-500 dark:text-slate-400 mt-0.5">made ez</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chat / "Hello" Center Area -->
+    <div id="chat-scroll" class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 flex flex-col z-10">
+      <div id="chat-container" class="w-full max-w-2xl mx-auto flex-1 flex flex-col">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Compact & Neat Bottom Search / Chat Bar -->
+    <div class="px-4 sm:px-6 pb-4 pt-1.5 shrink-0 z-10">
+      <div class="max-w-md mx-auto space-y-2">
+        <!-- Pending Attachment Chips (shown only when files added) -->
+        <div id="attachments-preview" class="flex flex-wrap gap-1.5 justify-center hidden"></div>
+
+        <!-- Neat Compact Composer Row: "+" + Slim Pill Input + Voice & Send -->
+        <div class="flex items-center gap-2">
+          <input id="file-input" type="file" accept="image/*,.txt,.md,.csv,.json,.pdf,.doc,.docx" multiple class="hidden" />
+          <button id="attach-btn" type="button" title="Add photo or document" class="w-10 h-10 shrink-0 rounded-full bg-white dark:bg-zinc-900 border border-black/20 dark:border-white/25 hover:border-black dark:hover:border-white text-black dark:text-white flex items-center justify-center shadow-sm transition-all">
+            <i data-lucide="plus" class="w-6 h-6"></i>
+          </button>
+
+          <div class="flex-1 flex items-center gap-1 rounded-full bg-white/95 dark:bg-white/[0.06] border border-black/15 dark:border-white/[0.14] shadow-md shadow-black/5 dark:shadow-black/50 backdrop-blur-md focus-within:border-black/60 dark:focus-within:border-white/60 focus-within:ring-2 focus-within:ring-black/10 dark:focus-within:ring-white/15 pl-3.5 pr-1 py-1 transition-all">
+            <textarea
+              id="prompt-input"
+              rows="1"
+              placeholder="Say hello or ask anything..."
+              class="flex-1 bg-transparent py-1 text-sm text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 resize-none focus:outline-none max-h-28 overflow-y-auto leading-snug"
+            ></textarea>
+            <button id="voice-btn" type="button" title="Voice Listener" class="w-8 h-8 shrink-0 rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-black dark:hover:text-white flex items-center justify-center transition-all">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="send-btn" type="button" title="Send" class="w-8 h-8 shrink-0 rounded-full bg-black hover:bg-zinc-800 active:scale-95 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black flex items-center justify-center shadow-sm transition-all">
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-black dark:text-white"></i>
+          <h2 class="font-semibold text-base">Made EZ Settings</h2>
+        </div>
+        <button id="close-settings-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">AI Engine Mode</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="engine-local-btn" class="p-3 rounded-xl border text-left transition-all">
+              <div class="font-semibold text-xs mb-0.5">Built-in Smart Chat</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Natural, instant, no key</div>
+            </button>
+            <button type="button" id="engine-gemini-btn" class="p-3 rounded-xl border text-left transition-all">
+              <div class="font-semibold text-xs mb-0.5">Live Gemini API</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Uses your own API key</div>
+            </button>
+          </div>
+        </div>
+
+        <div id="gemini-key-section" class="space-y-3 hidden">
+          <div>
+            <label for="api-key-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Gemini API Key</label>
+            <input id="api-key-input" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-black dark:border-white" />
+            <p class="text-[11px] text-slate-400 mt-1">Stored only in your browser for direct requests to Google's Gemini API.</p>
+          </div>
+          <div>
+            <label for="api-model-select" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Model</label>
+            <select id="api-model-select" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-black dark:border-white">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Fast &amp; Smart)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Reasoning)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-white/[0.02] border-t border-slate-200/80 dark:border-white/[0.06] flex justify-end gap-2">
+        <button id="cancel-settings-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/5">Cancel</button>
+        <button id="save-settings-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-black hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Account & Backup Modal -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/[0.08] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.23 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.21 7.24 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.02 14.03A7.2 7.2 0 0 1 4.64 12c0-.7.13-1.38.38-2.03V6.83H1.01A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.01 5.17l4.01-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.79 1.01 6.83l4.01 3.14C6 6.94 8.75 4.75 12 4.75Z"/>
+          </svg>
+          <h2 class="font-semibold text-base">Google Account &amp; Data</h2>
+        </div>
+        <button id="close-account-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <div id="account-signed-out-view" class="space-y-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Sign in with your Google email to keep your Made EZ chats organized under your profile, and back them up anytime.</p>
+          <div>
+            <label for="google-name-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Your Name</label>
+            <input id="google-name-input" type="text" placeholder="e.g. Alex" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-black dark:border-white" />
+          </div>
+          <div>
+            <label for="google-email-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Google Email</label>
+            <input id="google-email-input" type="email" placeholder="you@gmail.com" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-black dark:border-white" />
+          </div>
+          <button id="google-signin-submit-btn" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-white text-slate-900 font-semibold text-xs border border-slate-200 shadow-sm hover:bg-slate-50 transition-all">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.23 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.21 7.24 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.02 14.03A7.2 7.2 0 0 1 4.64 12c0-.7.13-1.38.38-2.03V6.83H1.01A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.01 5.17l4.01-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.79 1.01 6.83l4.01 3.14C6 6.94 8.75 4.75 12 4.75Z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+        </div>
+
+        <div id="account-signed-in-view" class="space-y-3 hidden">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="modal-avatar" class="w-9 h-9 rounded-full bg-black text-white dark:bg-white dark:text-black font-bold flex items-center justify-center shrink-0">A</div>
+              <div class="min-w-0">
+                <div id="modal-account-name" class="text-sm font-semibold truncate">User</div>
+                <div id="modal-account-email" class="text-xs text-slate-500 dark:text-slate-400 truncate">you@gmail.com</div>
+              </div>
+            </div>
+            <button id="google-signout-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors">Sign out</button>
+          </div>
+        </div>
+
+        <!-- Backup / Restore for Google Drive -->
+        <div class="pt-3 border-t border-slate-200/80 dark:border-white/[0.06] space-y-2">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Backup &amp; Restore</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="backup-export-btn" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] text-xs font-medium transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Save Backup</span>
+            </button>
+            <button id="backup-import-btn" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] text-xs font-medium transition-colors">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Restore Backup</span>
+            </button>
+            <input id="backup-file-input" type="file" accept=".json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transform translate-y-4 opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toast-msg">Done!</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Modes Configuration
+    // =========================================================
+    const MODES = [
+      { id: 'study', name: 'Study', icon: 'book-open', placeholder: 'Ask a study question, quiz me, or explain a topic...' },
+      { id: 'chat', name: 'Human Chat', icon: 'message-circle', placeholder: 'Say hello or ask anything...' },
+      { id: 'summarize', name: 'Summarizer', icon: 'file-text', placeholder: 'Paste text or attach a document to summarize...' },
+      { id: 'deep_research', name: 'Deep Research', icon: 'microscope', placeholder: 'Enter a topic for deep, structured research...' },
+      { id: 'review', name: 'Review Generator', icon: 'star', placeholder: 'Name a product, app, or place to generate a review...' }
+    ];
+
+    // =========================================================
+    // 2. State Management
+    // =========================================================
+    const STORAGE_KEY = 'made_ez_state_v3';
+
+    let state = {
+      theme: 'dark',
+      engine: 'local',
+      apiKey: '',
+      apiModel: 'gemini-2.5-flash',
+      activeModeId: 'chat',
+      chats: [],
+      activeChatId: null,
+      account: null,
+      pendingAttachments: [],
+      isGenerating: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            pendingAttachments: [],
+            isGenerating: false
+          };
+        }
+      } catch (e) {}
+      if (!state.chats || state.chats.length === 0) {
+        createNewChat(false);
+      } else if (!state.activeChatId || !state.chats.find(c => c.id === state.activeChatId)) {
+        state.activeChatId = state.chats[0].id;
+      }
+    }
+
+    function saveState() {
+      try {
+        const accKey = state.account?.email ? `${STORAGE_KEY}_${state.account.email}` : STORAGE_KEY;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          theme: state.theme,
+          engine: state.engine,
+          apiKey: state.apiKey,
+          apiModel: state.apiModel,
+          activeModeId: state.activeModeId,
+          account: state.account,
+          chats: state.chats,
+          activeChatId: state.activeChatId
+        }));
+        if (state.account?.email) {
+          localStorage.setItem(accKey, JSON.stringify({ chats: state.chats, activeChatId: state.activeChatId }));
+        }
+      } catch (e) {}
+    }
+
+    function getActiveChat() {
+      return state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
+    }
+
+    function getActiveMode() {
+      return MODES.find(m => m.id === state.activeModeId) || MODES[0];
+    }
+
+    function createNewChat(shouldRender = true) {
+      const id = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      state.chats.unshift({
+        id,
+        title: 'New Chat',
+        modeId: state.activeModeId,
+        createdAt: Date.now(),
+        messages: []
+      });
+      state.activeChatId = id;
+      state.pendingAttachments = [];
+      saveState();
+      if (shouldRender) renderAll();
+    }
+
+    // =========================================================
+    // 3. Human-Like, Smart Conversational Engine
+    // =========================================================
+    function tryEvaluateMath(text) {
+      const cleaned = text.trim();
+      const pctMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/i);
+      if (pctMatch) {
+        const pct = parseFloat(pctMatch[1]);
+        const base = parseFloat(pctMatch[2]);
+        return { expr: `${pct}% of ${base}`, result: Number(((pct / 100) * base).toFixed(4)) };
+      }
+      if (/^[0-9+\-*/().\s]+$/.test(cleaned) && /[+\-*/]/.test(cleaned)) {
+        try {
+          const val = Function('"use strict"; return (' + cleaned + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            return { expr: cleaned, result: Number(val.toFixed(6)) };
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function extractSentences(text) {
+      return text.replace(/\n+/g, ' ').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 6);
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateSmartHumanReply(prompt, modeId, attachments = [], history = []) {
+      const clean = prompt.trim();
+      const lower = clean.toLowerCase();
+
+      // 1. Attachments first
+      if (attachments.length > 0) {
+        const imgs = attachments.filter(a => a.isImage);
+        const docs = attachments.filter(a => !a.isImage);
+        let parts = [];
+        if (imgs.length) {
+          parts.push(`Got your ${imgs.length === 1 ? 'photo' : `${imgs.length} photos`} (${imgs.map(i => `**${i.name}**`).join(', ')})!`);
+        }
+        docs.forEach(d => {
+          if (d.textPreview) {
+            const words = d.textPreview.split(/\s+/).filter(Boolean).length;
+            const snippet = extractSentences(d.textPreview).slice(0, 2).join(' ') || d.textPreview.slice(0, 160);
+            parts.push(`I read **${d.name}** (${words} words). Here's the gist:\n\n> ${snippet}`);
+          } else {
+            parts.push(`I've attached **${d.name}** (${d.sizeLabel}).`);
+          }
+        });
+        const followUp = clean
+          ? `\n\nAbout *"${clean}"* — I'm ready to help with this! If you want deep visual analysis on photos, you can also pop your Gemini API key into the **\u2733** settings anytime.`
+          : `\n\nWhat would you like me to do with ${attachments.length === 1 ? 'this' : 'these'}? Summarize, rewrite, or brainstorm?`;
+        return parts.join('\n\n') + followUp;
+      }
+
+      if (modeId === 'review') {
+        const subject = clean.replace(/^(write|generate|create|make)\s+(a\s+)?review\s*(of|for|about)?\s*/i, '').trim() || clean;
+        return `### Review: ${subject}\n\n**Rating:** ★★★★☆ (4.5 / 5)\n\n**What Stands Out:**\n- Clean, user-friendly experience that delivers on its core promise without unnecessary clutter.\n- Reliable performance and thoughtful details that save time right out of the box.\n\n**Room for Improvement:**\n- A few advanced customization options could make power-user workflows even smoother.\n\n**Verdict:** Overall, **${subject}** is a solid pick—easy to recommend if you value simplicity and dependable results. Want me to make this review shorter, more formal, or tailored to a specific star rating?`;
+      }
+
+      // 2. Specialized Modes (from sketch: Study, Human Chat, Summarizer, Deep Research)
+      if (modeId === 'study') {
+        const topic = clean.replace(/^(explain|teach me|study|quiz me on|what is)\s+/i, '').replace(/\?$/, '').trim() || clean;
+        if (lower.includes('quiz')) {
+          return `### Quick Study Quiz: ${topic}\n\n1. **Question 1:** What is the core purpose or main mechanism of **${topic}**?\n2. **Question 2:** Can you name one real-world example where **${topic}** is applied?\n3. **Question 3:** What happens if a key part of **${topic}** is missing?\n\nReply with your answers and I'll check them!`;
+        }
+        return `### Study Guide: ${topic}\n\n- **Simple Definition:** **${topic}** is easier to remember when you focus on *why* it works before memorizing details.\n- **Key Concept:** Break it into 3 parts — the input/trigger, the core process, and the final result.\n- **Memory Hook:** Try explaining **${topic}** out loud in one sentence as if teaching a friend.\n\nWant a 3-question practice quiz on this?`;
+      }
+
+      if (modeId === 'deep_research') {
+        const topic = clean.replace(/^(research|deep research|analyze|investigate)\s+/i, '').replace(/\?$/, '').trim() || clean;
+        return `### Deep Research: ${topic}\n\n**1. Overview & Context**\n**${topic}** spans multiple dimensions—practical execution, underlying trade-offs, and long-term impact.\n\n**2. Key Findings & Angles**\n- **Core Driver:** What makes **${topic}** effective is consistency and clear constraints.\n- **Common Bottleneck:** Overlooking edge cases or scaling too fast before validating fundamentals.\n- **Best Practice:** Compare at least two competing approaches and measure outcomes directly.\n\n**3. Next Research Steps**\nTell me which specific angle of **${topic}** you want to dig into (history, pros & cons, or step-by-step comparison).`;
+      }
+
+      if (modeId === 'email') {
+        let subject = clean.replace(/^(write|draft|send|compose)\s+(an?\s+)?email\s*(to|about|for)?\s*/i, '').trim();
+        subject = subject ? subject.charAt(0).toUpperCase() + subject.slice(1, 52) : 'Quick Note';
+        return `Here's a natural, ready-to-send draft for you:\n\n**Subject:** ${subject}\n\nHi there,\n\nI wanted to reach out about ${clean.charAt(0).toLowerCase() + clean.slice(1).replace(/\.$/, '')}. Let me know what you think or if you'd like to hop on a quick call to sort out the details.\n\nBest,\n[Your Name]\n\nWant me to make it more casual or more formal?`;
+      }
+
+      if (modeId === 'summarize') {
+        const stripped = clean.replace(/^(summarize|tl;dr|condense)[:\s-]*/i, '').trim();
+        const sents = extractSentences(stripped);
+        if (sents.length <= 1) {
+          return `That's already pretty short! Basically: **${stripped}**`;
+        }
+        return `Here are the key points in plain English:\n\n${sents.slice(0, 4).map(s => `- ${s}`).join('\n')}`;
+      }
+
+      if (modeId === 'planner') {
+        const goal = clean.replace(/^(create|build|make|plan)\s+(a\s+)?(plan|roadmap|schedule)?\s*(to|for)?\s*/i, '').trim() || clean;
+        return `Love that goal! Here's a realistic, low-stress way to tackle **${goal}**:\n\n1. **Start small today:** Pick the easiest 20-minute first step so you build momentum right away.\n2. **Focus on the core:** Knock out the main piece over the next few days before worrying about polish.\n3. **Review & adjust:** Check how it feels mid-way and tweak what isn't working.\n\nWant me to break step 1 down into a checklist?`;
+      }
+
+      if (modeId === 'code') {
+        if (lower.includes('python')) {
+          return `Here's a clean Python snippet to get you moving:\n\n\`\`\`python\ndef main():\n    print("Made EZ is running!")\n\nif __name__ == "__main__":\n    main()\n\`\`\`\n\nTell me what inputs/outputs you're working with and I'll tailor it!`;
+        }
+        if (lower.includes('sql')) {
+          return `Here's a clean SQL template:\n\n\`\`\`sql\nSELECT *\nFROM your_table\nWHERE created_at >= CURRENT_DATE - INTERVAL '7 days'\nORDER BY created_at DESC\nLIMIT 10;\n\`\`\``;
+        }
+        return `Here's a quick, modern JavaScript snippet:\n\n\`\`\`javascript\nconst greet = (name = 'friend') => \`Hey \${name}, let's build something cool!\`;\nconsole.log(greet());\n\`\`\`\n\nDrop your exact bug or requirement and we'll solve it together.`;
+      }
+
+      // 3. Human-like Conversational Intelligence
+      // Greetings
+      if (/^(hi+|hello+|hey+|yo+|hola|namaste|good\s*(morning|afternoon|evening)|sup|what'?s\s*up)\b[!?. ]*$/i.test(clean)) {
+        return pick([
+          "Hey! Good to see you. What's on your mind today?",
+          "Hello! How's your day going so far? Want to chat, brainstorm, or get something done?",
+          "Hey there! I'm Made EZ—ready whenever you are. What are we up to?"
+        ]);
+      }
+
+      // How are you
+      if (/how\s*(are|r)\s*(you|u)|how'?s\s*it\s*going|how\s*do\s*you\s*feel/i.test(lower)) {
+        return pick([
+          "Doing great, thanks for asking! Always energized and ready to talk. How are *you* feeling today?",
+          "Pretty awesome! Just hanging out in your browser waiting for a good conversation. How's your day treating you?"
+        ]);
+      }
+
+      // Who / What are you
+      if (/who\s*are\s*you|what\s*are\s*you|your\s*name|what\s*can\s*you\s*do/i.test(lower)) {
+        return "I'm **Made EZ**—your easygoing AI companion. You can just talk to me like a friend, bounce ideas around, drop in photos or documents with the **+** button, or ask me to draft emails, plan things, or write code. No stiff prompts needed!";
+      }
+
+      // Thanks / Appreciation
+      if (/^(thanks|thank\s*you|thx|ty|awesome|nice|cool|great|love\s*it)[!.\s]*$/i.test(lower)) {
+        return pick([
+          "Anytime! Glad that helped. What's next?",
+          "You got it! Let me know if you want to riff on anything else.",
+          "Happy to help! Just holler if you need anything else."
+        ]);
+      }
+
+      // Feelings / Stress / Boredom / Tired
+      if (/\b(tired|exhausted|stressed|anxious|sad|bored|overwhelmed|lonely)\b/i.test(lower)) {
+        if (lower.includes('bored')) {
+          return "Boredom is actually a great excuse to try something random! We could brainstorm a weird side project, play a quick word game, or I can tell you a surprisingly cool fact. What sounds fun?";
+        }
+        return "I hear you—some days just feel heavy. Take a breath and don't try to fix everything at once. Want to vent about what's going on, or would a distraction help?";
+      }
+
+      // Jokes
+      if (/\bjoke\b|\bfunny\b|\blaugh\b/i.test(lower)) {
+        return pick([
+          "Why do programmers prefer dark mode? Because light attracts bugs. 😄",
+          "I told my computer I needed a break, and now it won't stop sending me Kit-Kat ads.",
+          "Why did the AI cross the road? To optimize the other side!"
+        ]);
+      }
+
+      // Math
+      const mathCheck = tryEvaluateMath(clean);
+      if (mathCheck) {
+        return `That comes out to **${mathCheck.result}** (\`${mathCheck.expr}\`). Easy!`;
+      }
+
+      // Follow-up & "above message" awareness
+      const lastAssistant = [...history].reverse().find(m => m.role === 'assistant');
+      const lastUser = [...history].reverse().find(m => m.role === 'user');
+      if (lastAssistant && (/^(tell me more|more|why\??|how\??|really\??|yes|yeah|sure|go on)$/i.test(clean) || /above|previous|that|earlier/i.test(lower))) {
+        const refTopic = lastUser ? lastUser.content.slice(0, 60) : 'what we just discussed';
+        return `Sure! Building on **"${refTopic}"** above: the key is focusing on the main takeaway first and then testing it on your exact use case. Want me to summarize it, turn it into steps, or look at a specific part?`;
+      }
+
+      // Advice / Decisions
+      if (/\b(should i|advice|help me decide|what do you think|opinion)\b/i.test(lower)) {
+        return `Honestly, if you're torn on **${clean.replace(/\?$/, '')}**, go with the option that gives you more energy and less regret a month from now.\n\nIf you want, tell me the two choices you're weighing and I'll help you talk through both sides like a sounding board.`;
+      }
+
+      // Explanations
+      if (/^(explain|what is|what are|how does|why does)\b/i.test(lower)) {
+        const topic = clean.replace(/^(explain|what is|what are|how does|why does)\s+/i, '').replace(/\?$/, '');
+        return `Think of **${topic}** like this: instead of memorizing a million tiny rules, you look at the big pattern and let that guide the next step.\n\nWant me to give you a real-world example or keep diving deeper?`;
+      }
+
+      // General smart conversational fallback
+      return pick([
+        `Gotcha—you're thinking about **"${clean}"**. I'm with you! Tell me what angle you're coming from (just chatting, brainstorming, or trying to solve something specific) and we'll take it from there.`,
+        `Interesting point about **"${clean}"**! What made you think of that just now? We can unpack it together or turn it into an idea.`,
+        `I hear you on **"${clean}"**. Want to bounce a few ideas around on this, or are you looking for a quick, straight-up answer?`
+      ]);
+    }
+
+    // =========================================================
+    // 4. Optional Live Gemini API Call
+    // =========================================================
+    async function callGeminiAPI(prompt, mode, attachments = [], history = []) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.apiModel)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+      const systemHint = `You are Made EZ, a warm, smart, natural, human-like AI friend and assistant. Mode: ${mode.name}. Reply naturally, concisely, and smartly.`;
+      const contents = history.slice(-6).map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }));
+      const currentParts = [{ text: `${systemHint}\n\n${prompt}` }];
+      attachments.forEach(att => {
+        if (att.isImage && att.base64Data && att.mimeType) {
+          currentParts.push({ inlineData: { mimeType: att.mimeType, data: att.base64Data } });
+        } else if (att.textPreview) {
+          currentParts.push({ text: `\n[Attached file: ${att.name}]\n${att.textPreview}` });
+        }
+      });
+      contents.push({ role: 'user', parts: currentParts });
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty response from Gemini API.');
+      return text;
+    }
+
+    // =========================================================
+    // 5. Markdown Renderer
+    // =========================================================
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderMarkdown(md) {
+      const codeBlocks = [];
+      let text = md.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push({ lang: lang || 'code', code: code.trimEnd() });
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      const lines = text.split('\n');
+      let html = '';
+      let inUl = false;
+      let inOl = false;
+
+      const closeLists = () => {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (inOl) { html += '</ol>'; inOl = false; }
+      };
+
+      const formatInline = (s) => {
+        let out = escapeHtml(s);
+        out = out.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+        out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        return out;
+      };
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) { closeLists(); continue; }
+        if (trimmed.startsWith('@@CODEBLOCK_') && trimmed.endsWith('@@')) {
+          closeLists();
+          const idx = parseInt(trimmed.replace('@@CODEBLOCK_', '').replace('@@', ''), 10);
+          const block = codeBlocks[idx];
+          html += `
+            <div class="my-3 rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-900 text-slate-100">
+              <div class="flex items-center justify-between px-3 py-1.5 bg-slate-800/90 text-[11px] text-slate-300">
+                <span class="font-mono uppercase">${escapeHtml(block.lang)}</span>
+                <button type="button" class="copy-code-btn inline-flex items-center gap-1 hover:text-white transition-colors" data-code="${escapeHtml(block.code)}">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre class="p-3 text-xs font-mono overflow-x-auto leading-relaxed"><code>${escapeHtml(block.code)}</code></pre>
+            </div>`;
+          continue;
+        }
+        if (trimmed.startsWith('### ')) { closeLists(); html += `<h3>${formatInline(trimmed.slice(4))}</h3>`; continue; }
+        if (trimmed.startsWith('## ')) { closeLists(); html += `<h2>${formatInline(trimmed.slice(3))}</h2>`; continue; }
+        if (/^[-*]\s+/.test(trimmed)) {
+          if (inOl) { html += '</ol>'; inOl = false; }
+          if (!inUl) { html += '<ul>'; inUl = true; }
+          html += `<li>${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`;
+          continue;
+        }
+        if (/^\d+\.\s+/.test(trimmed)) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (!inOl) { html += '<ol>'; inOl = true; }
+          html += `<li>${formatInline(trimmed.replace(/^\d+\.\s+/, ''))}</li>`;
+          continue;
+        }
+        if (trimmed.startsWith('> ')) {
+          closeLists();
+          html += `<blockquote class="pl-3 border-l-2 border-black dark:border-white/60 text-slate-600 dark:text-slate-300 italic my-2">${formatInline(trimmed.slice(2))}</blockquote>`;
+          continue;
+        }
+        closeLists();
+        html += `<p>${formatInline(trimmed)}</p>`;
+      }
+      closeLists();
+      return html;
+    }
+
+    // =========================================================
+    // 6. UI Rendering
+    // =========================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-4', 'opacity-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+      }, 2200);
+    }
+
+    function copyText(text, successMsg = 'Copied') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(successMsg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.theme === 'dark') root.classList.add('dark');
+      else root.classList.remove('dark');
+    }
+
+    function renderSidebar() {
+      const modesList = document.getElementById('modes-list');
+      modesList.innerHTML = MODES.map(m => {
+        const active = m.id === state.activeModeId;
+        return `
+          <button type="button" data-mode-id="${m.id}" class="mode-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-all ${
+            active
+              ? 'bg-black/10 dark:bg-white/15 text-black dark:text-white font-semibold'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+          }">
+            <i data-lucide="${m.icon}" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">${m.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const historyList = document.getElementById('history-list');
+      document.getElementById('chat-count').textContent = state.chats.length;
+      historyList.innerHTML = state.chats.map(c => {
+        const active = c.id === state.activeChatId;
+        return `
+          <div class="group flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+            active
+              ? 'bg-slate-100 dark:bg-white/[0.08] text-slate-900 dark:text-white font-medium'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]'
+          }" data-chat-id="${c.id}">
+            <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 opacity-60"></i>
+            <span class="flex-1 truncate">${escapeHtml(c.title)}</span>
+            <button type="button" class="delete-chat-btn opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-rose-500/15 hover:text-rose-500 transition-all" data-delete-id="${c.id}" aria-label="Delete chat">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const mode = getActiveMode();
+      const badge = document.getElementById('active-mode-badge');
+      document.getElementById('active-mode-name').textContent = mode.name;
+      if (mode.id === 'chat') {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+      } else {
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+      }
+      document.getElementById('prompt-input').placeholder = mode.placeholder;
+
+      const isGemini = state.engine === 'gemini' && state.apiKey.trim().length > 0;
+      document.getElementById('engine-dot').className = `w-1.5 h-1.5 rounded-full shrink-0 ${isGemini ? 'bg-indigo-500' : 'bg-emerald-500'}`;
+
+      const avatar = document.getElementById('drawer-avatar');
+      const accName = document.getElementById('drawer-account-name');
+      const accEmail = document.getElementById('drawer-account-email');
+      if (state.account && state.account.email) {
+        avatar.textContent = (state.account.name || state.account.email)[0].toUpperCase();
+        accName.textContent = state.account.name || 'Google User';
+        accEmail.textContent = state.account.email;
+      } else {
+        avatar.textContent = 'G';
+        accName.textContent = 'Sign in with Google';
+        accEmail.textContent = 'Sync & backup chats';
+      }
+    }
+
+    function renderAttachments() {
+      const box = document.getElementById('attachments-preview');
+      if (!state.pendingAttachments.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = state.pendingAttachments.map((att, idx) => `
+        <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-xs shadow-sm">
+          ${att.isImage && att.previewUrl
+            ? `<img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" class="w-5 h-5 rounded-full object-cover" />`
+            : `<i data-lucide="file-text" class="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300"></i>`}
+          <span class="max-w-[130px] truncate font-medium">${escapeHtml(att.name)}</span>
+          <button type="button" data-remove-att="${idx}" class="remove-att-btn text-slate-400 hover:text-rose-500" aria-label="Remove attachment">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderChat() {
+      const chat = getActiveChat();
+      const container = document.getElementById('chat-container');
+      const bgWatermark = document.getElementById('bg-me-watermark');
+      if (bgWatermark) {
+        if (chat.messages && chat.messages.length > 0) {
+          bgWatermark.classList.remove('opacity-100');
+          bgWatermark.classList.add('opacity-25');
+        } else {
+          bgWatermark.classList.remove('opacity-25');
+          bgWatermark.classList.add('opacity-100');
+        }
+      }
+
+      if (!chat.messages || chat.messages.length === 0) {
+        container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-10">
+            <svg viewBox="0 0 360 120" class="w-56 sm:w-72 h-auto select-none text-black dark:text-white" role="img" aria-label="Hello">
+
+              <!-- Flowing script H -->
+              <path d="M36 92 C42 62, 50 34, 58 20 C52 46, 46 72, 42 94 M30 62 C52 54, 78 48, 96 48 M88 22 C82 48, 76 72, 74 92 C74 96, 82 95, 92 82" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Script e -->
+              <path d="M92 82 C104 76, 126 66, 126 56 C126 48, 114 48, 108 58 C100 72, 104 92, 120 92 C132 92, 142 82, 150 70" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Script l -->
+              <path d="M150 70 C166 50, 182 26, 178 18 C174 12, 164 26, 158 58 C154 78, 158 92, 170 92 C180 92, 190 80, 198 68" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Script l -->
+              <path d="M198 68 C214 48, 228 26, 224 18 C220 12, 210 26, 204 58 C200 78, 204 92, 216 92 C228 92, 238 80, 246 68" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Script o -->
+              <path d="M276 52 C258 50, 246 64, 246 78 C246 90, 258 94, 272 90 C286 86, 294 70, 290 58 C286 48, 272 50, 272 58 C272 66, 290 70, 314 62" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `<div class="space-y-4 pb-2">` + chat.messages.map((msg, idx) => {
+          if (msg.role === 'user') {
+            const attHtml = (msg.attachments && msg.attachments.length)
+              ? `<div class="flex flex-wrap gap-1.5 mb-2">${msg.attachments.map(a =>
+                  a.isImage && a.previewUrl
+                    ? `<img src="${a.previewUrl}" alt="${escapeHtml(a.name)}" class="w-16 h-16 rounded-xl object-cover border border-white/20" />`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 text-[11px]"><i data-lucide="file-text" class="w-3 h-3"></i>${escapeHtml(a.name)}</span>`
+                ).join('')}</div>`
+              : '';
+            return `
+              <div class="flex justify-end">
+                <div class="max-w-[85%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-black text-white dark:bg-white dark:text-black text-sm leading-relaxed shadow-sm">
+                  ${attHtml}
+                  <div>${escapeHtml(msg.content).replace(/\n/g, '<br>')}</div>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex items-start gap-2.5 group">
+              <div class="w-7 h-7 rounded-full bg-black/10 dark:bg-white/15 text-black dark:text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-1">ME</div>
+              <div class="flex-1 min-w-0">
+                <div data-bubble-idx="${idx}" class="px-4 py-3 rounded-2xl rounded-tl-sm bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.07] text-sm md-content">
+                  ${renderMarkdown(msg.content)}
+                </div>
+                <div class="flex items-center gap-1 mt-1 px-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                  <button type="button" data-msg-idx="${idx}" class="copy-msg-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" data-msg-idx="${idx}" class="regen-msg-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    <span>Retry</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') + (state.isGenerating ? `
+          <div class="flex items-start gap-2.5 msg-appear">
+            <div class="relative w-7 h-7 shrink-0 mt-1 flex items-center justify-center">
+              <span class="absolute inset-0 rounded-full border border-black/30 dark:border-white/40 ai-pulse-ring"></span>
+              <div class="w-7 h-7 rounded-full bg-black/10 dark:bg-white/15 text-black dark:text-white flex items-center justify-center text-[10px] font-bold">ME</div>
+            </div>
+            <div class="px-4 py-3 rounded-2xl rounded-tl-sm bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] flex items-center gap-2.5">
+              <div class="flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-black dark:bg-white typing-dot"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-black dark:bg-white typing-dot"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-black dark:bg-white typing-dot"></span>
+              </div>
+              <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 animate-pulse">Made EZ is thinking...</span>
+            </div>
+          </div>
+        ` : '') + `</div>`;
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+      const scrollEl = document.getElementById('chat-scroll');
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderSidebar();
+      renderAttachments();
+      renderChat();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================
+    // 7. Actions & Event Handlers
+    // =========================================================
+    async function sendPrompt(textOverride = null) {
+      if (state.isGenerating) return;
+      const input = document.getElementById('prompt-input');
+      const rawText = (textOverride !== null ? textOverride : input.value).trim();
+      const attachments = [...state.pendingAttachments];
+      if (!rawText && attachments.length === 0) return;
+
+      const chat = getActiveChat();
+      if (chat.messages.length === 0) {
+        const titleSrc = rawText || (attachments[0] ? attachments[0].name : 'New Chat');
+        chat.title = titleSrc.length > 28 ? titleSrc.slice(0, 28) + '...' : titleSrc;
+      }
+
+      const historySnapshot = [...chat.messages];
+      chat.messages.push({
+        role: 'user',
+        content: rawText || 'Take a look at this:',
+        attachments: attachments.map(a => ({ name: a.name, isImage: a.isImage, previewUrl: a.previewUrl }))
+      });
+
+      if (textOverride === null) {
+        input.value = '';
+        input.style.height = 'auto';
+      }
+      state.pendingAttachments = [];
+      state.isGenerating = true;
+      saveState();
+      renderAll();
+
+      const mode = getActiveMode();
+      let reply = '';
+      if (state.engine === 'gemini' && state.apiKey.trim()) {
+        try {
+          reply = await callGeminiAPI(rawText || 'Check these attachments', mode, attachments, historySnapshot);
+        } catch (err) {
+          reply = `*(Gemini API: ${err.message})*\n\n` + generateSmartHumanReply(rawText, mode.id, attachments, historySnapshot);
+        }
+      } else {
+        await new Promise(r => setTimeout(r, 320));
+        reply = generateSmartHumanReply(rawText, mode.id, attachments, historySnapshot);
+      }
+
+      state.isGenerating = false;
+      const msgObj = { role: 'assistant', content: '' };
+      chat.messages.push(msgObj);
+      renderAll();
+
+      const msgIdx = chat.messages.length - 1;
+      const bubbleEl = document.querySelector(`[data-bubble-idx="${msgIdx}"]`);
+      const scrollEl = document.getElementById('chat-scroll');
+
+      // Smooth glitch-free typing animation (updates only the active bubble in place)
+      const words = reply.split(/(\s+)/);
+      const step = Math.max(1, Math.ceil(words.length / 26));
+      for (let i = 0; i < words.length; i += step) {
+        if (getActiveChat() !== chat) break;
+        msgObj.content += words.slice(i, i + step).join('');
+        if (bubbleEl) {
+          bubbleEl.innerHTML = renderMarkdown(msgObj.content);
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+        }
+        await new Promise(r => setTimeout(r, 24));
+      }
+      msgObj.content = reply;
+      saveState();
+      renderAll();
+    }
+
+    function openDrawer() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    }
+
+    function closeDrawer() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('api-key-input').value = state.apiKey || '';
+      document.getElementById('api-model-select').value = state.apiModel || 'gemini-2.5-flash';
+      updateSettingsModalUI(state.engine);
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    let tempEngine = 'local';
+    function updateSettingsModalUI(engine) {
+      tempEngine = engine;
+      const localBtn = document.getElementById('engine-local-btn');
+      const geminiBtn = document.getElementById('engine-gemini-btn');
+      const keySection = document.getElementById('gemini-key-section');
+
+      if (engine === 'local') {
+        localBtn.className = 'p-3 rounded-xl border-2 border-black dark:border-white bg-black/10 dark:bg-white/10 text-left transition-all';
+        geminiBtn.className = 'p-3 rounded-xl border border-slate-200 dark:border-white/10 text-left transition-all hover:border-slate-300';
+        keySection.classList.add('hidden');
+      } else {
+        geminiBtn.className = 'p-3 rounded-xl border-2 border-black dark:border-white bg-black/10 dark:bg-white/10 text-left transition-all';
+        localBtn.className = 'p-3 rounded-xl border border-slate-200 dark:border-white/10 text-left transition-all hover:border-slate-300';
+        keySection.classList.remove('hidden');
+      }
+    }
+
+    function handleFilesSelected(files) {
+      Array.from(files).forEach(file => {
+        const isImage = file.type.startsWith('image/');
+        const sizeLabel = file.size < 1024 ? `${file.size} B` : `${Math.round(file.size / 1024)} KB`;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const res = ev.target.result;
+          if (isImage) {
+            const base64Data = typeof res === 'string' && res.includes(',') ? res.split(',')[1] : '';
+            state.pendingAttachments.push({ name: file.name, isImage: true, mimeType: file.type, previewUrl: res, base64Data, sizeLabel });
+          } else {
+            state.pendingAttachments.push({ name: file.name, isImage: false, textPreview: typeof res === 'string' ? res.slice(0, 3000) : '', sizeLabel });
+          }
+          renderAttachments();
+        };
+        if (isImage) reader.readAsDataURL(file);
+        else reader.readAsText(file);
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('past-chat-rail-btn').addEventListener('click', openDrawer);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeDrawer);
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeDrawer);
+
+      document.getElementById('new-chat-btn').addEventListener('click', () => createNewChat(true));
+      document.getElementById('drawer-new-chat-btn').addEventListener('click', () => {
+        createNewChat(true);
+        closeDrawer();
+      });
+
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('clear-chat-btn').addEventListener('click', () => {
+        const chat = getActiveChat();
+        chat.messages = [];
+        chat.title = 'New Chat';
+        saveState();
+        renderAll();
+        closeDrawer();
+        showToast('Chat cleared');
+      });
+
+      document.getElementById('export-btn').addEventListener('click', () => {
+        const chat = getActiveChat();
+        if (!chat.messages.length) { showToast('Nothing to export yet'); return; }
+        const md = `# ${chat.title}\n\n` + chat.messages.map(m => `### ${m.role === 'user' ? 'You' : 'Made EZ'}\n\n${m.content}`).join('\n\n---\n\n');
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'made-ez-chat.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported as made-ez-chat.md');
+      });
+
+      const fileInput = document.getElementById('file-input');
+      document.getElementById('attach-btn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          handleFilesSelected(e.target.files);
+          fileInput.value = '';
+        }
+      });
+
+      document.getElementById('attachments-preview').addEventListener('click', (e) => {
+        const btn = e.target.closest('.remove-att-btn');
+        if (!btn) return;
+        state.pendingAttachments.splice(parseInt(btn.dataset.removeAtt, 10), 1);
+        renderAttachments();
+      });
+
+      document.getElementById('modes-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.mode-btn');
+        if (!btn) return;
+        state.activeModeId = btn.dataset.modeId;
+        const chat = getActiveChat();
+        if (chat.messages.length === 0) chat.modeId = state.activeModeId;
+        saveState();
+        renderAll();
+        closeDrawer();
+      });
+
+      document.getElementById('history-list').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.delete-chat-btn');
+        if (delBtn) {
+          e.stopPropagation();
+          const delId = delBtn.dataset.deleteId;
+          state.chats = state.chats.filter(c => c.id !== delId);
+          if (state.chats.length === 0) createNewChat(false);
+          else if (state.activeChatId === delId) state.activeChatId = state.chats[0].id;
+          saveState();
+          renderAll();
+          return;
+        }
+        const item = e.target.closest('[data-chat-id]');
+        if (!item) return;
+        state.activeChatId = item.dataset.chatId;
+        const chat = getActiveChat();
+        if (chat.modeId) state.activeModeId = chat.modeId;
+        saveState();
+        renderAll();
+        closeDrawer();
+      });
+
+      document.getElementById('chat-container').addEventListener('click', async (e) => {
+        const copyCodeBtn = e.target.closest('.copy-code-btn');
+        if (copyCodeBtn) { copyText(copyCodeBtn.dataset.code, 'Code copied'); return; }
+
+        const copyMsgBtn = e.target.closest('.copy-msg-btn');
+        if (copyMsgBtn) {
+          const idx = parseInt(copyMsgBtn.dataset.msgIdx, 10);
+          const chat = getActiveChat();
+          if (chat.messages[idx]) copyText(chat.messages[idx].content, 'Copied');
+          return;
+        }
+
+        const regenBtn = e.target.closest('.regen-msg-btn');
+        if (regenBtn) {
+          const idx = parseInt(regenBtn.dataset.msgIdx, 10);
+          const chat = getActiveChat();
+          const prevUser = chat.messages.slice(0, idx).reverse().find(m => m.role === 'user');
+          if (!prevUser) return;
+          const historySnapshot = chat.messages.slice(0, idx - 1);
+          chat.messages = chat.messages.slice(0, idx);
+          state.isGenerating = true;
+          renderChat();
+          const mode = getActiveMode();
+          let reply = '';
+          if (state.engine === 'gemini' && state.apiKey.trim()) {
+            try { reply = await callGeminiAPI(prevUser.content, mode, [], historySnapshot); }
+            catch (err) { reply = generateSmartHumanReply(prevUser.content, mode.id, [], historySnapshot); }
+          } else {
+            await new Promise(r => setTimeout(r, 300));
+            reply = generateSmartHumanReply(prevUser.content, mode.id, [], historySnapshot);
+          }
+          state.isGenerating = false;
+          chat.messages.push({ role: 'assistant', content: reply });
+          saveState();
+          renderChat();
+        }
+      });
+
+      const promptInput = document.getElementById('prompt-input');
+      promptInput.addEventListener('input', () => {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 128) + 'px';
+      });
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendPrompt();
+        }
+      });
+      document.getElementById('send-btn').addEventListener('click', () => sendPrompt());
+
+      // Voice Listener (Web Speech API)
+      const voiceBtn = document.getElementById('voice-btn');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isListening = false;
+
+      if (SpeechRec) {
+        recognition = new SpeechRec();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = () => {
+          isListening = true;
+          voiceBtn.classList.add('bg-rose-500', 'text-white', 'voice-listening');
+          voiceBtn.classList.remove('text-zinc-500', 'dark:text-zinc-400');
+          showToast('Listening... speak now');
+        };
+
+        recognition.onresult = (event) => {
+          let transcript = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          promptInput.value = transcript;
+          promptInput.style.height = 'auto';
+          promptInput.style.height = Math.min(promptInput.scrollHeight, 128) + 'px';
+        };
+
+        recognition.onerror = (event) => {
+          showToast('Voice error: ' + (event.error || 'mic unavailable'));
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          voiceBtn.classList.remove('bg-rose-500', 'text-white', 'voice-listening');
+          voiceBtn.classList.add('text-zinc-500', 'dark:text-zinc-400');
+        };
+      }
+
+      voiceBtn.addEventListener('click', () => {
+        if (!recognition) {
+          showToast('Voice listener not supported in this browser');
+          return;
+        }
+        if (isListening) {
+          recognition.stop();
+        } else {
+          try { recognition.start(); } catch (e) { showToast('Could not start microphone'); }
+        }
+      });
+
+      document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
+      document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
+      document.getElementById('cancel-settings-btn').addEventListener('click', closeSettingsModal);
+      document.getElementById('engine-local-btn').addEventListener('click', () => updateSettingsModalUI('local'));
+      document.getElementById('engine-gemini-btn').addEventListener('click', () => updateSettingsModalUI('gemini'));
+      document.getElementById('save-settings-btn').addEventListener('click', () => {
+        const key = document.getElementById('api-key-input').value.trim();
+        if (tempEngine === 'gemini' && !key) {
+          showToast('Please enter a Gemini API key or choose Built-in Smart Chat');
+          return;
+        }
+        state.engine = tempEngine;
+        state.apiKey = key;
+        state.apiModel = document.getElementById('api-model-select').value;
+        saveState();
+        closeSettingsModal();
+        renderSidebar();
+        showToast('Settings saved');
+      });
+    }
+
+    function openAccountModal() {
+      const modal = document.getElementById('account-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const signedOut = document.getElementById('account-signed-out-view');
+      const signedIn = document.getElementById('account-signed-in-view');
+      if (state.account && state.account.email) {
+        signedOut.classList.add('hidden');
+        signedIn.classList.remove('hidden');
+        document.getElementById('modal-avatar').textContent = (state.account.name || state.account.email)[0].toUpperCase();
+        document.getElementById('modal-account-name').textContent = state.account.name || 'Google User';
+        document.getElementById('modal-account-email').textContent = state.account.email;
+      } else {
+        signedOut.classList.remove('hidden');
+        signedIn.classList.add('hidden');
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeAccountModal() {
+      const modal = document.getElementById('account-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function bindAccountEvents() {
+      document.getElementById('drawer-account-btn').addEventListener('click', () => {
+        closeDrawer();
+        openAccountModal();
+      });
+      document.getElementById('close-account-btn').addEventListener('click', closeAccountModal);
+      document.getElementById('google-signin-submit-btn').addEventListener('click', () => {
+        const name = document.getElementById('google-name-input').value.trim();
+        const email = document.getElementById('google-email-input').value.trim();
+        if (!email || !email.includes('@')) {
+          showToast('Please enter a valid Google email');
+          return;
+        }
+        state.account = { name: name || email.split('@')[0], email };
+        try {
+          const savedAcc = localStorage.getItem(`${STORAGE_KEY}_${email}`);
+          if (savedAcc) {
+            const parsedAcc = JSON.parse(savedAcc);
+            if (parsedAcc.chats && parsedAcc.chats.length) {
+              state.chats = parsedAcc.chats;
+              state.activeChatId = parsedAcc.activeChatId || parsedAcc.chats[0].id;
+            }
+          }
+        } catch (e) {}
+        saveState();
+        renderAll();
+        openAccountModal();
+        showToast(`Signed in as ${email}`);
+      });
+
+      document.getElementById('google-signout-btn').addEventListener('click', () => {
+        state.account = null;
+        saveState();
+        renderAll();
+        openAccountModal();
+        showToast('Signed out');
+      });
+
+      document.getElementById('backup-export-btn').addEventListener('click', () => {
+        const payload = JSON.stringify({ account: state.account, chats: state.chats, exportedAt: new Date().toISOString() }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'made-ez-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Saved backup JSON');
+      });
+
+      const backupInput = document.getElementById('backup-file-input');
+      document.getElementById('backup-import-btn').addEventListener('click', () => backupInput.click());
+      backupInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.chats) && parsed.chats.length) {
+              state.chats = parsed.chats;
+              state.activeChatId = parsed.chats[0].id;
+              if (parsed.account) state.account = parsed.account;
+              saveState();
+              renderAll();
+              closeAccountModal();
+              showToast('Backup restored!');
+            } else {
+              showToast('No chats found in backup');
+            }
+          } catch (err) {
+            showToast('Invalid backup file');
+          }
+        };
+        reader.readAsText(file);
+        backupInput.value = '';
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      loadState();
+      bindEvents();
+      bindAccountEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

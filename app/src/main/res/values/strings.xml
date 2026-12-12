@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Made EZ AI</string>
+    <string name="brand_name_lower">made ez ai</string>
+    <string name="brand_name_script">made EZ AI</string>
+    <string name="past_chat_rail">Past Chat</string>
+    <string name="new_chat">New Chat</string>
+    <string name="chat_mode_label">Chat Mode</string>
+    <string name="past_chats_label">Past Chats</string>
+    <string name="hello_greeting">Hello</string>
+    <string name="medical_disclaimer">Educational medical info only — consult a licensed clinician for personal care.</string>
+    <string name="ai_thinking">Made EZ AI is searching &amp; thinking…</string>
+    <string name="voice_not_available">Speech recognition is not available on this device.</string>
+    <string name="no_chats_export">Start a chat before exporting.</string>
+    <string name="chat_cleared">Chat cleared</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="add_attachment">Add photo or document</string>
+    <string name="add_photo">Photo</string>
+    <string name="add_document">Document</string>
+    <string name="voice_input">Voice input</string>
+    <string name="send_message">Send message</string>
+    <string name="settings_title">Made EZ AI Settings</string>
+    <string name="engine_status_title">Gemini AI + Google Search</string>
+    <string name="engine_status_body">Powered by Firebase AI Logic with live Google Search grounding for detailed, up-to-date answers in Study Mode and Medical Info Mode.</string>
+    <string name="export_chat">Export</string>
+    <string name="clear_chat">Clear</string>
+    <string name="toggle_theme">Toggle light or dark mode</string>
+</resources>
